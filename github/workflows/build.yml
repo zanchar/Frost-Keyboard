@@ -1,0 +1,44 @@
+name: Build APK
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Unpack ZIP into repo root
+        run: |
+          unzip -o FrostKeyboard_ready_for_GitHub.zip -d tmp_unpack
+          if [ -d "tmp_unpack/frostkeyboard" ]; then
+            cp -r tmp_unpack/frostkeyboard/. .
+          else
+            cp -r tmp_unpack/. .
+          fi
+          rm -rf tmp_unpack FrostKeyboard_ready_for_GitHub.zip
+          chmod +x gradlew || true
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Unpack project files" || true
+          git push
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Build Debug APK
+        run: ./gradlew assembleDebug
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FrostKeyboard-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
